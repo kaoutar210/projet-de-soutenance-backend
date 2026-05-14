@@ -4,13 +4,10 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\Course;
-use Illuminate\Support\Facades\Storage;
+use CloudinaryLabs\CloudinaryLaravel\Facades\Cloudinary;
 
 class CourseController extends Controller
 {
-    // =========================
-    // GET ALL COURSES (ADMIN)
-    // =========================
     public function index()
     {
         return response()->json([
@@ -18,37 +15,21 @@ class CourseController extends Controller
         ]);
     }
 
-    // =========================
-    // GET COURSES BY LANGUAGE (FRONTEND)
-    // =========================
     public function byLanguage($languageId)
     {
         $courses = Course::where('language_id', $languageId)->get();
-
-        return response()->json([
-            'courses' => $courses
-        ]);
+        return response()->json(['courses' => $courses]);
     }
 
-    // =========================
-    // SHOW SINGLE COURSE (PDF VIEWER)
-    // =========================
     public function show($id)
     {
         $course = Course::find($id);
-
         if (!$course) {
-            return response()->json([
-                'message' => 'Course not found'
-            ], 404);
+            return response()->json(['message' => 'Course not found'], 404);
         }
-
         return response()->json($course);
     }
 
-    // =========================
-    // STORE COURSE (UPLOAD PDF)
-    // =========================
     public function store(Request $request)
     {
         $request->validate([
@@ -58,14 +39,17 @@ class CourseController extends Controller
             'file' => 'required|mimes:pdf|max:20480',
         ]);
 
-        $path = $request->file('file')->store('courses', 'public');
+        $uploaded = Cloudinary::uploadFile(
+            $request->file('file')->getRealPath(),
+            ['folder' => 'courses', 'resource_type' => 'raw']
+        );
 
         $course = Course::create([
             'title' => $request->title,
             'language_id' => $request->language_id,
             'level' => $request->level,
             'description' => $request->description,
-            'file_path' => $path,
+            'file_path' => $uploaded->getSecurePath(),
             'category' => $request->category,
         ]);
 
@@ -75,21 +59,10 @@ class CourseController extends Controller
         ]);
     }
 
-    // =========================
-    // DELETE COURSE
-    // =========================
     public function destroy($id)
     {
         $course = Course::findOrFail($id);
-
-        if ($course->file_path) {
-            Storage::disk('public')->delete($course->file_path);
-        }
-
         $course->delete();
-
-        return response()->json([
-            'message' => 'Course deleted successfully'
-        ]);
+        return response()->json(['message' => 'Course deleted successfully']);
     }
 }
