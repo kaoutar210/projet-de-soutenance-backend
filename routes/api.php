@@ -34,6 +34,14 @@ Route::middleware('auth:sanctum')->group(function () {
 
         Route::get('/dashboard', [StudentController::class, 'dashboard']);
 
+        // PDF PROXY
+        Route::get('/pdf/{type}/{id}', function($type, $id) {
+            $model = $type === 'course' ? \App\Models\Course::findOrFail($id) : \App\Models\TP::findOrFail($id);
+            $url = $model->file_path;
+            $content = file_get_contents($url);
+            return response($content, 200)->header('Content-Type', 'application/pdf');
+        });
+
         // QCM
         Route::get('/qcm/languages', [QcmController::class, 'languages']);
         Route::get('/qcm/{languageId}', [QcmController::class, 'getByLanguage']);
