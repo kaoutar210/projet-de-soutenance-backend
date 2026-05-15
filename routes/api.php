@@ -52,6 +52,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
         // certifications
         Route::get('/certifications', [CertificationController::class, 'index']);
+        Route::get('/tp/{id}', [TPController::class, 'show']);
     });
 
     /* ADMIN */
